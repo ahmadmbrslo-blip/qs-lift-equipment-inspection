@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A simple pre-use inspection checklist for electric pallet trucks and stackers.">
+<title>QS LIFT | Equipment Inspection Checklist</title>
+<style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#202124;background:#f4f5f6}
+*{box-sizing:border-box}body{margin:0;padding:24px}.wrap{max-width:900px;margin:auto}
+header{background:#171717;color:white;padding:24px;border-radius:14px 14px 0 0}
+.brand{font-size:14px;letter-spacing:.12em;color:#f29a70;font-weight:700}
+h1{margin:8px 0;font-size:clamp(24px,4vw,36px)}header p{color:#d2d2d2;margin:0}
+main{background:white;padding:24px;border:1px solid #ddd;border-radius:0 0 14px 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+label{display:block;font-weight:650;margin:0 0 6px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #c9cdd2;border-radius:8px;font:inherit;background:white}
+section{margin:24px 0}h2{font-size:19px;border-bottom:1px solid #e4e4e4;padding-bottom:9px}
+.item{display:grid;grid-template-columns:1fr minmax(145px,190px);gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #eee}
+.item p{margin:0}.item small{display:block;color:#666;margin-top:3px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+button{border:0;border-radius:8px;padding:12px 17px;font:inherit;font-weight:650;cursor:pointer;background:#202124;color:white}
+button.secondary{background:#e9eaec;color:#202124}
+.notice{background:#fff5e9;border-left:4px solid #d97836;padding:12px;margin-top:18px;color:#50351f}
+#status{margin-top:12px;font-weight:650}
+footer{color:#666;font-size:13px;margin-top:24px}
+@media(max-width:560px){body{padding:10px}main{padding:16px}.item{grid-template-columns:1fr}}
+@media print{body{background:white;padding:0}.wrap{max-width:none}header{border-radius:0}main{border:0}.actions{display:none}input,select,textarea{border:0;border-bottom:1px solid #aaa;padding:4px}.item{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">QS LIFT · OPEN-SOURCE TOOL</div>
+  <h1>Equipment pre-use inspection</h1>
+  <p>Routine visual checks for electric pallet trucks and electric stackers</p>
+</header>
+<main>
+  <div class="grid">
+    <div><label for="equipment">Equipment type</label><select id="equipment"><option>Electric pallet truck</option><option>Electric stacker</option><option>Other warehouse equipment</option></select></div>
+    <div><label for="asset">Equipment ID / serial number</label><input id="asset" placeholder="Enter equipment ID"></div>
+    <div><label for="operator">Operator / inspector</label><input id="operator" placeholder="Name"></div>
+    <div><label for="date">Inspection date</label><input id="date" type="date"></div>
+    <div><label for="site">Site / warehouse</label><input id="site" placeholder="Location"></div>
+    <div><label for="hours">Hour meter (if available)</label><input id="hours" placeholder="Reading"></div>
+  </div>
+
+  <section>
+    <h2>Pre-use visual checks</h2>
+    <div id="checks"></div>
+  </section>
+
+  <section>
+    <label for="notes">Additional notes / defects observed</label>
+    <textarea id="notes" rows="4" placeholder="Describe any issue that needs attention..."></textarea>
+  </section>
+
+  <div class="notice"><strong>Safety reminder:</strong> If a check identifies a safety concern, do not use the equipment until it has been assessed and cleared under the manufacturer's instructions and your site's procedures. This checklist is not a maintenance or safety certification.</div>
+  <div class="actions">
+    <button id="export">Export CSV report</button>
+    <button class="secondary" id="print">Print / Save PDF</button>
+    <button class="secondary" id="reset">Clear form</button>
+  </div>
+  <div id="status" role="status" aria-live="polite"></div>
+  <footer>QS LIFT · Community checklist · Follow the equipment manufacturer's operator manual and local site procedures.</footer>
+</main>
+</div>
+<script>
+const items = [
+ ["General condition","Look for visible damage, loose parts, leaks, or unusual wear."],
+ ["Forks and load-supporting parts","Check for visible cracks, bends, damage, or obstruction."],
+ ["Wheels and tyres","Check visible condition, secure fitting, and unusual debris."],
+ ["Battery and cables","Look for visible damage, exposed wiring, leakage, or loose connections. Do not open battery compartments unless trained and authorised."],
+ ["Controls and emergency stop","Check for visible damage and confirm controls are labelled and unobstructed."],
+ ["Horn and warning devices","Check condition; function-test only as instructed by the operator manual."],
+ ["Brakes and steering","Check for visible damage; function-test only in the designated safe area and as instructed."],
+ ["Hydraulic system","Look for visible leaks or damaged hoses and fittings."],
+ ["Guards and safety labels","Check that fitted guards and safety labels are present and legible."],
+ ["Operating area","Check that the route is clear and the floor is suitable for operation."]
+];
+const host=document.getElementById("checks");
+items.forEach((it,i)=>{
+ const row=document.createElement("div");row.className="item";
+ const p=document.createElement("p");p.innerHTML=`<strong>${i+1}. ${it[0]}</strong><small>${it[1]}</small>`;
+ const sel=document.createElement("select");sel.id=`check-${i}`;sel.setAttribute("aria-label",it[0]);
+ [["Pass","Pass"],["Attention","Attention"],["Not applicable","Not applicable"],["Not checked","Not checked"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;sel.appendChild(o)});
+ row.append(p,sel);host.appendChild(row);
+});
+document.getElementById("date").value=new Date().toISOString().slice(0,10);
+function val(id){return document.getElementById(id).value.trim()}
+function rows(){
+ return items.map((it,i)=>[it[0],document.getElementById(`check-${i}`).value]);
+}
+function csvCell(x){return '"'+String(x??"").replaceAll('"','""')+'"'}
+document.getElementById("export").addEventListener("click",()=>{
+ const data=[["QS LIFT - Equipment pre-use inspection"],["Equipment type",val("equipment")],["Equipment ID / serial number",val("asset")],["Operator / inspector",val("operator")],["Inspection date",val("date")],["Site / warehouse",val("site")],["Hour meter",val("hours")],[],["Check","Result"],...rows(),[],["Additional notes",val("notes")]];
+ const csv=data.map(r=>r.map(csvCell).join(",")).join("\r\n");
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob);const a=document.createElement("a");
+ a.href=url;a.download="qs-lift-inspection-"+(val("date")||"record")+".csv";a.click();URL.revokeObjectURL(url);
+ document.getElementById("status").textContent="CSV report exported.";
+});
+document.getElementById("print").addEventListener("click",()=>window.print());
+document.getElementById("reset").addEventListener("click",()=>{
+ if(!confirm("Clear all inspection entries?"))return;
+ document.querySelectorAll("input,textarea").forEach(el=>el.value="");
+ document.querySelectorAll("#checks select").forEach(el=>el.value="Not checked");
+ document.getElementById("status").textContent="Form cleared.";
+});
+</script>
+</body>
+</html>
